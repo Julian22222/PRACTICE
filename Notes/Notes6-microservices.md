@@ -768,7 +768,7 @@ The Order Service needs to:
 
 Using HTTP, the Order Service calls the other services directly.
 
-![pic06](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/http_requests.JPG)
+![pic06](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/http_requests.jpg)
 
 ```JS
 //Example:
@@ -836,7 +836,7 @@ Problem 4: Reliability
 - Instead of directly calling other services, your Order Service sends messages to RabbitMQ.
 - Other services receive those messages when they are ready.
 
-![pic07](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/rabbitMQ_requests.JPG)
+![pic07](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/rabbitMQ_requests.jpg)
 
 The workflow:
 
@@ -915,7 +915,7 @@ This is probably the most important reason to use RabbitMQ.
 
 Imagine your application grows.
 
-![pic08](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/without_rabbitMQ.JPG)
+![pic08](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/without_rabbitMQ.jpg)
 
 Now imagine you want to add:
 
@@ -928,7 +928,7 @@ You need to modify your Order Service to call more services.
 
 ### With RabbitMQ:
 
-![pic09](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/with_rabbitMQ.JPG)
+![pic09](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/with_rabbitMQ.jpg)
 
 - Now the Order Service doesn't need to know who is consuming its messages.
 - You can add another consumer without changing the Order Service.
@@ -955,7 +955,7 @@ With RabbitMQ:
 
 For example:
 
-![pic10](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/traffic.JPG)
+![pic10](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/traffic.jpg)
 
 Important: RabbitMQ doesn't magically increase processing capacity. It helps manage the workload, but if messages arrive faster than consumers can process them for too long, queues will keep growing.
 
@@ -989,7 +989,7 @@ Absolutely! In fact, this is a very common architecture.
 
 For example:
 
-![pic11](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/diagram.JPG)
+![pic11](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/diagram.jpg)
 
 Imagine a customer places an order:
 
