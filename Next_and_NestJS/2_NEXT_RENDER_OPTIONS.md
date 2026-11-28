@@ -756,19 +756,37 @@ npm run build
 
 - CSR - ( Client side rendering )
   -Tipical for SPA applications, Rendering is occuring on Client side, bad for SEO optimization
+  -Rendering happens only in the browser.
+  -React hydrates the page on the client.
+  -Used when you include "use client" and fetch data inside React hooks (useEffect, etc).
 
 - SSR - ( Server Side Rendering )
   -Rendering is occuring on the server and send already build page to client, also send separate JS to the client which will build in to HTML page - (hydration). Good for SEO. This approach is deprecated (is used only when we don't use app(routing) main folder)
+  -The page is rendered once during the build
+  -Output is static HTML + JSON.
+  -Can be fully cached on CDN.
+  -In App Router, this happens when: The route is static, no dynamic data. Or explicitly export const dynamic = "force-static".
 
 - RSC - ( React Server Components )
   -New approach, when we have app main directory with all our routing. Rendering is occuring on the server and send already build page to client. It uses striming process (giving data by pieces) without hydration.Good for SEO. Striming HTML static in first request and further navigation.
+  -Default in the App Router (app/).
+  -Components run on the server but without generating a fully server-rendered HTML page each request.
+  -They don’t ship JS to the client unless needed.
+  -They run at build time, on demand, or per request depending on what data fetching is used.
 
 - SSG - ( Static Site Generation )
   -HTML rendering takes place on the server side during build (npm run build) and send static HTML to the client. During runtime no excess/extra load on the server side. Server keeps static data and send it to client side when needed. No hydration. To use SSG option you need to add it manually by using getStaticParams (in app router api), by default Next.js use SSR and RSC or CSR
   If you want to use dynamic data (when you add, edit or delite something in your app it will not show up, to see changes you need to - npm run build, again)
-
+  -They are normally delivered via CDN cache, not a server cache.
+  -in almost all real deployments, SSG pages are cached automatically at the CDN level with no extra code, no packages, and no configuration.
+  -cache: "force-cache" OR "force-static"
+  -a page becomes SSG (Static Site Generation) when: No cookies(), No headers(), No request-time data, No "force-dynamic" or "no-store" cache, All data fetching is static,fetch uses cache: "force-cache" (default), OR fetch has next: { revalidate: false },OR no data fetching at all, No dynamic params (generateStaticParams handles dynamic paths)
+  ➡️ Next.js renders the page during build (npm run build)
+  ➡️ Output HTML is stored as static file
+  ➡️ CDN serves it on every request
 - ISR - ( Incremental Static Regeneration )
   -Allows to rerender static page by timer trigger or event trigger. It contains combination of SSG and SSR/RSC approaches.
+  -Similar to SSG, BUT with revalidation.
 
   Revalidate uses to rerender the page using one of the triggers
 
