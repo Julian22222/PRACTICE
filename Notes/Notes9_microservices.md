@@ -145,9 +145,32 @@ userId
 
 ```JS
 //my Architecture
-Next.js (bankapp) → (WebSocket (Socket.IO)) → bank-api → Postgres A
-                                                  |
-                                                  chat (messages via RabbitMQ) → Postgres B
+Next.js F-end (bankapp)
+       |
+       |
+(Socket.IO/ WebSocket) <- real-time chat/ real-time communication between a client and a server.
+The browser keeps a persistent connection open so the server can push data without waiting for the client to ask.
+       |
+       |
+       v
+Main Nest.js API (bank-api)  <-----(messages via RabbitMQ)------> Chat Microservice (Nest.js)
+       |                                                                 |
+       v                                                                 v
+Main Database                                                      Chat Database
+
+//Main backend issues JWT and can pass it to microservices
+//To have true microservices each microservice MUST have separate DB
+//Socket.IO/ WebSocket - real-time communication between a client and a server(bankapp and bank-api).
+//Microservices(RabbitMQ) communicate server-to-server, not browser-to-server.
+//RabbitMQ alternatives: TCP, Kafka, NATS
+
+//Flow:
+// 1.User sends a chat message.
+// 2.bank-api receives it over WebSocket.
+// 3.bank-api forwards the message to the messages microservice via RabbitMQ.
+// 4.The microservice stores the message. (The messages service saves it to the database, validates the message, returns success (or emits an event).)
+// 5.The microservice notifies bank-api via RabbitMQ.
+// 6.bank-api pushes the new message to connected users via WebSocket.
 ```
 
 The important idea is that you have two separate systems (2 separate B-ends):
@@ -155,7 +178,44 @@ The important idea is that you have two separate systems (2 separate B-ends):
 - bank-api manages banking-related functionality and user authentication.
 - chat-service manages chat-related functionality and chat data.
 
-Two separate systems (B-Ends) communicate using RabbitMQ.
+This gives:
+
+- independent deployment
+- independent scaling
+- independent development
+- independent crashes/failures
+- cleaner boundaries
+
+Two separate systems (B-Ends: bank-api and chat-service) communicate using RabbitMQ.
+
+## Microservice responsibility
+
+✔ Microservice
+
+This service is responsible for:
+
+- saving messages
+- retrieving chat history
+- marking messages as read
+- validating messages
+- any chat business logic
+
+**Keep bank-api as your gateway**
+
+Your bank-api should contain:
+
+- REST controllers
+- JWT authentication
+- WebSocket Gateway
+- ClientProxy for talking to the messages microservice
+
+**Why this is a good design**
+
+- bankapp only knows about bank-api; it doesn't need to know microservices exist.
+- bank-api is the single entry point for authentication, authorization, REST endpoints, and WebSocket connections, Rate limiting, API versioning.
+- messages focuses solely on chat-related business logic and data storage.
+- If you later replace TCP with RabbitMQ, your frontend doesn't need to change.
+- Keeping clients (bankapp) connected only to bank-api makes your architecture easier to secure and maintain.
 
 #### Imagine your chat service goes down.
 

@@ -1,33 +1,5 @@
 # REACT JS NOTES
 
-# React Input
-
-```JS
-<input type="hidden" />
-
-type="radio"
-type="text"
-type="number"
-type="time"
-type="submit"
-type="password"
-type="tel"
-type="url"
-type="week"
-type="range"
-type="button"
-type="search"
-type="reset"
-type="email"
-type="month"
-type="checkbox"
-type="date"
-type="datetime-local"
-type="file"
-type="image"
-type="color"
-```
-
 # 🔥 REACT BASIC INFO
 
 - DOM (the Document Object Model)- it is a programming interface for HTML and XML documents

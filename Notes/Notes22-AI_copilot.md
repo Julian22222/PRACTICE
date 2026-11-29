@@ -99,7 +99,7 @@ After you created a Skill Copilot can use it when:
 
 For example, you could have skills for:
 
-- documentation (Write technical documentation and useful README files)
+- documentation (Write technical documentation and useful README files for your projects)
 - project-analysis (Understand and analysing an existing codebase and architecture, Identifying architectural weaknesses, Use professional software engineering standards.)
 - clean-code
 - software-architecture
@@ -107,6 +107,7 @@ For example, you could have skills for:
 - debugging (Find errors, fix them and verify the results.)
 - testing (Creates and runs Jest or/and React Testing Library tests following your conventions)
 - unit-testing
+- srite-sql (write SQL queries)
 - code-review (Reviews code and identifies problems)
 - security-review (Reviews code and identifies security problems)
 - architecture-review (Analyses architecture and designs solutions)

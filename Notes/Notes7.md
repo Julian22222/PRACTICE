@@ -79,3 +79,63 @@ if (now < account_locked_until) {
 // 👉 This is real security, not just theory
 // 👉 Strongly recommended ✅
 ```
+
+# Free Email services
+
+1. RESEND - 3000 emails/month
+
+- simplest developer experience
+- Very clean API
+- Great TypeScript support
+- Easy integration with NestJS
+- Generous free tier for small projects
+
+```JS
+//Example:
+
+await resend.emails.send({
+  from: "Bank <onboarding@yourdomain.com>",
+  to: "user@example.com",
+  subject: "Your verification code",
+  html: "<strong>382641</strong>",
+});
+```
+
+2. Amazon (SES) - 3000 emails/month
+
+- it integrates well with AWS infrastructure and can scale with your application
+- Very low cost after the free tier
+- High deliverability
+- AWS IAM integration
+- AWS SDK support
+- Easy to integrate with NestJS
+
+```JS
+//Example:
+//npm install @aws-sdk/client-ses
+
+import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+
+const client = new SESClient({
+  region: "eu-west-1",
+});
+
+await client.send(
+  new SendEmailCommand({
+    Source: "no-reply@yourbank.com",
+    Destination: {
+      ToAddresses: ["user@example.com"],
+    },
+    Message: {
+      Subject: {
+        Data: "Verification Code",
+      },
+      Body: {
+        Text: {
+          Data: "Your OTP is 382641",
+        },
+      },
+    },
+  }),
+);
+```
