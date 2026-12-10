@@ -55,6 +55,10 @@ npx prisma init
 - Kafka: a “durable event log”. Millions of events/sec, multiple consumers can re-read history. Best for audit trails, analytics, event sourcing. Overkill for most apps.
 - gRPC: like calling a function in another service with a strict contract (.proto). Best when service A needs an answer from service B right now.
 
+# Socket.IO
+
+![pic13](https://github.com/Julian22222/PRACTICE/blob/main/Notes/IMG/client_B-endcommunication.jpg)
+
 # 👀 Socket.IO Vs. WebSocket connection
 
 - It is Direct frontend-to-microservice communication
@@ -118,8 +122,8 @@ Next.js → native WebSocket → NestJS WsAdapter → Chat service
                   │                                     │
                   ▼                                     ▼
         ┌──────────────────┐                 ┌──────────────────┐
-        │ Existing Nest.js │                 │   Chat Service   │
-        │    B-End         │                 │    Nest.js       │
+        │ Nest.js B-End    │                 │   Chat Service   │
+        │    bank-api      │                 │    Nest.js       │
         │                  │    RabbitMQ     │                  │
         │ Users/Auth/etc.  │◄───────────────►│ WebSocket Gateway│
         └────────┬─────────┘                 │ Chat business    │
@@ -187,52 +191,71 @@ userId
 
 # ⭐ Possible Web Socket/ Socket.IO approaches for your project
 
-1. ➡️ Direct microservice connection - independant microservices
+**1. ➡️ Direct microservice connection - independant microservices**
 
 ```JS
 //OPTION 1: Client (bankapp) connects directly to microservices (independant microservices)
-        ┌──────────────────── Next.js F-end (bankapp) ───────────────────┐
+                          ┌─────────────────────┐
+                          │     Next.js F-End   │
+                          │                     │
+                          │       (bankapp)     │
+                          └──────────┬──────────┘
+                                     │
+        ┌────────────────────────────┴───────────────────────────────────┐
         |                                                                |
         |                                                                |
-   HTTP / REST                                       (Socket.IO/ WebSocket) <- real-time chat/ real-time communication between a client and a server.
-Get balance,users,transactions,etc.                The browser keeps a persistent connection open so the server can push data without waiting for the client to ask.
+   HTTP / REST                                 (Socket.IO/ WebSocket) <- real-time chat/ real-time communication between a client and a server. (chat.gateway.ts file)
+Get balance,users,transactions,etc.            The browser keeps a persistent connection open so the server can push data without waiting for the client to ask.
        |                                                                |
        |                                                                |
        v                                                                v
-Main Nest.js API (bank-api)  <-----(messages via RabbitMQ)------> Chat Microservice (Nest.js)
-       |                                                                 |
-       v                                                                 v
-Main Database                                                      Chat Database
+┌─────────────────────┐                                          ┌──────────────────────┐
+│ Main Nest.js API    │                                          │   Chat Microservice  │
+│    (bank-api)       │           (messages via RabbitMQ)        │       Nest.js        │
+│                     │ ◄───────────────────────────────────────►│     (chat-service)   │
+└──────────┬──────────┘                                          └───────────┬──────────┘
+           │                                                                 │
+           ▼                                                                 ▼
+      Main Database                                                      Chat Database
 
-
-
-//Gateway file needs to handle Direct frontend-to-microservice communication. Not every microservice needs a Gateway file. You only need a Socket.IO Gateway in a microservice if that service needs to handle real-time communication with a client using Socket.IO.
-//For example, imagine a banking transaction triggers a notification in the chat-service. Then you need RabbitMQ. Here, RabbitMQ is useful because bank-api needs to communicate with chat-service without directly calling it over HTTP.
-// If your frontend connects directly to chat-service, the chat-service must be accessible to the frontend (directly or through a reverse proxy). It also needs to handle its own Socket.IO security:
-// - JWT authentication: verify the user's token when the socket connects.
-// - Authorization: verify the user is a participant in the conversation before allowing them to join a room.
-// - Validation: validate message content and requests.
-// - Rate limiting: protect against spam and abuse.
-// Don't trust a user ID or conversation ID supplied by the browser without verifying it on the server.
 ```
 
-2. ➡️ Single entry point
+- Gateway file needs to handle Direct frontend-to-microservice communication. Not every microservice needs a Gateway file. You only need a Socket.IO Gateway in a microservice if that service needs to handle real-time communication with a client using Socket.IO.
+- For example, imagine a banking transaction triggers a notification in the chat-service. Then you need RabbitMQ. Here, RabbitMQ is useful because bank-api needs to communicate with chat-service without directly calling it over HTTP.
+- If your frontend connects directly to chat-service, the chat-service must be accessible to the frontend (directly or through a reverse proxy). It also needs to handle its own Socket.IO security:
+- JWT authentication: verify the user's token when the socket connects.
+- Authorization: verify the user is a participant in the conversation before allowing them to join a room.
+- Validation: validate message content and requests.
+- Rate limiting: protect against spam and abuse.
+- Don't trust a user ID or conversation ID supplied by the browser without verifying it on the server.
+
+**2. ➡️ Single entry point**
 
 ```JS
 //my Architecture
 // Option 2: single entry point - Single entry point is a design choice, not a mandatory best practice.
-Next.js F-end (bankapp)
-       |
-       |
-(Socket.IO/ WebSocket) <- real-time chat/ real-time communication between a client and a server.
+┌─────────────────────┐
+│     Next.js F-End   │
+│                     │
+│       (bankapp)     │
+└──────────┬──────────┘
+           │
+           |
+           |
+(Socket.IO/ WebSocket) <- real-time chat/ real-time communication between a client and a server. (chat.gateway.ts file)
 The browser keeps a persistent connection open so the server can push data without waiting for the client to ask.
-       |
-       |
-       v
-Main Nest.js API (bank-api)  <-----(messages via RabbitMQ)------> Chat Microservice (Nest.js)
-       |                                                                 |
-       v                                                                 v
-Main Database                                                      Chat Database
+           |
+           |
+           v
+┌─────────────────────┐                                          ┌──────────────────────┐
+│ Main Nest.js API    │                                          │   Chat Microservice  │
+│    (bank-api)       │           (messages via RabbitMQ)        │       Nest.js        │
+│                     │ ◄───────────────────────────────────────►│     (chat-service)   │
+└──────────┬──────────┘                                          └───────────┬──────────┘
+           │                                                                 │
+           ▼                                                                 ▼
+      Main Database                                                      Chat Database
+
 
 //Main backend issues JWT and can pass it to microservices
 
@@ -245,18 +268,9 @@ Main Database                                                      Chat Database
 // 6.bank-api pushes the new message to connected users via WebSocket.
 ```
 
-**Microservice Info**
-
 - bank-api/chat: Accepts HTTP and Socket.IO/WebSocket requests from clients (bankapp) and forwards them to the microservice (chat-service).
-- Keeping clients (bankapp) connected only to bank-api makes your architecture easier to secure and maintain.
-- register "ClientProxy" in bank-api/src/chat.module.ts -> to use client.send('pattern', data) request-response and client.emit('pattern', data) fire-and-forget event
-- and register Microservice connection in chat-microservice/src/main.ts
-- in microservice you have:
-  - Validation with pipes (ValidationPipe works on payloads)
-  - Guards / interceptors / exception filters (there’s RpcException instead of HttpException)
-  - DI and testing like any normal Nest app
-  - Context objects (RmqContext, KafkaContext) for manual ack/nack, headers, partitions, etc.
-- register the gateway in your chat-service Module
+
+**Microservice Info**
 
 ```JS
 //if you want you microservice to communicate with other B-end servers using RabbitMQ you need to have controller for RabbitMQ
@@ -385,6 +399,22 @@ You don't need to introduce one just to make your current project architecturall
 - RabbitMQ is the system carrying the message.
 - a message broker is a middleman that receives messages from one application and delivers them to another application.
 - RabbitMQ = delivery system. bank-api → RabbitMQ → chat-service (communication between 2 servers)
+- in RabbitMQ microservice you have:
+  - Validation with pipes (ValidationPipe works on payloads)
+  - Guards / interceptors / exception filters (there’s RpcException instead of HttpException)
+  - Dependency Injection and testing like any normal Nest app
+  - Context objects (RmqContext, KafkaContext) for manual ack/nack, headers, partitions, etc.
+
+- If you want your B-end server (bank-api) to send messages/events to different B-end server using RabbitMQ -> then Register "ClientProxy" in bank-api/src/chat-client/chat.module.ts -> then you can use RPC -> client.send('pattern', data) request-response and client.emit('pattern', data) fire-and-forget event (see exaple below)
+- chat-client.module.ts and chat-client.service.ts are the RabbitMQ client that bank-api uses to call the chat service
+- If you want to read/listen messages that were sent from another B-end server, you need to register RabbitMQ Microservice connection in chat-microservice/src/main.ts
+- If you want to use gateway.ts file in your B-end server as Dependency Injection -> Register the GATEWAY in your chat-service/src/chat Module (see example below)
+
+```JS
+//Bank/chat-service/src/chat/chat.module.ts
+...
+providers: [ChatGateway, ChatService], // Socket.IO gateway + business logic
+```
 
 For example: bank-api ──send message──> RabbitMQ ──send message──> chat-service (chat-service send a response back to bank-api through RabbitMQ -> then bank-api controller return the message to NEXT.js)
 
@@ -394,6 +424,96 @@ our two NestJs applications could be:
 - On different servers.
 - In different Docker containers.
 - On different cloud machines.
+
+To send and listen/receive messages within RabbitMQ you have to register RabbitMQ to post and listen/receive messages.
+
+1. To send messages using RabbitMQ
+
+Register RabbitMQ in your @Module (bank-api/chat/chat.module.ts) :
+
+```JS
+@Module({
+  //This code is telling your bank-api: "Create a RabbitMQ connection so I can send messages to my chat-service microservice."
+  imports: [
+    ClientsModule.registerAsync([
+      {
+        name: CHAT_SERVICE,
+        imports: [ConfigModule],
+        inject: [ConfigService],
+        useFactory: (config: ConfigService) => ({
+          transport: Transport.RMQ,
+          options: {
+            urls: [config.getOrThrow<string>('RABBITMQ_URL')],
+            queue: config.get<string>('RABBITMQ_CHAT_QUEUE', 'chat_queue'), // must match chat-service's queue
+            queueOptions: { durable: true },
+            persistent: true, // messages survive a RabbitMQ restart
+          },
+        }),
+      },
+    ]),
+  ],
+  controllers: [ChatClientController], // REST endpoints for the frontend
+  providers: [ChatClientService],
+  exports: [ChatClientService], // lets other bank modules (e.g. transactions) post system messages
+})
+export class ChatClientModule {}
+```
+
+2. To listen/receive messages using RabbitMQ from different B-end server
+
+to read/listen messages that were sent from different B-end server using RabbitMQ i need to register RabbitMQ
+
+Register RabbitMQ in main.ts
+
+```JS
+app.connectMicroservice<MicroserviceOptions>({
+transport: Transport.RMQ,
+options: {
+urls: [config.getOrThrow<string>('RABBITMQ_URL')],
+queue: config.get<string>('RABBITMQ_QUEUE', 'chat_queue'), // must match bank-api's queue name
+queueOptions: { durable: true },
+noAck: false, // manual ack, handlers in chat.rmq.controller.ts ack/nack
+prefetchCount: 10,
+},
+});
+```
+
+///////////////
+
+1. ClientsModule is the sending side, but it still gets RPC replies
+
+It gives you a ClientProxy, which has two methods:
+
+- client.emit('chat.system_message', dto) is fire-and-forget, matching @EventPattern. Nothing comes back.
+- firstValueFrom(client.send('chat.get_history', dto)) is request/response, matching @MessagePattern. The reply comes back to bank-api through a temporary reply queue that Nest sets up for you.
+
+So bank-api can receive the answer to its own send() calls. What it can't do is receive messages that another service initiates, because ClientsModule doesn't consume any queue and has no handlers.
+
+2. connectMicroservice is the listening side
+
+To receive messages started by someone else, you need the server side, which is what you wrote:
+
+```JS
+app.connectMicroservice<MicroserviceOptions>({ transport: Transport.RMQ, options: {...} });
+
+await app.startAllMicroservices();
+```
+
+Together with @MessagePattern/@EventPattern controllers, that makes the app consume that queue. That snippet belongs in the chat service's main.ts, since the chat service is the one receiving from bank-api. Bank-api doesn't need it today, because it only sends.
+
+3. If bank-api ever needs to receive from the chat service
+
+For example, chat telling bank-api "user opened a conversation", you need the mirror image, with a separate queue:
+
+- bank-api: connectMicroservice listening on bank_queue, plus handlers
+- chat-service: a ClientsModule entry that sends to bank_queue
+
+Don't point both services at the same queue to listen. RabbitMQ round-robins a queue's messages between its consumers, so each service would randomly steal the other's messages.
+
+**Two things in your config:**
+
+1. The queue name comes from different env vars: RABBITMQ_CHAT_QUEUE in bank-api and RABBITMQ_QUEUE in chat-service. They happen to share the 'chat_queue' default. If you set only one of them, the names stop matching and messages pile up in a queue nobody reads. Use the same variable name in both, or set both explicitly.
+2. If you want global pipes, interceptors or guards to apply to the microservice handlers, pass { inheritAppConfig: true } as the second argument to connectMicroservice. You're fine without it for now, because you put @UsePipes directly on the controller.
 
 ---
 
